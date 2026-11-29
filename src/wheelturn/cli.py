@@ -32,6 +32,15 @@ def build_parser():
     issue.add_argument('--expect', type=int, required=True)
     issue.add_argument('--document', required=True)
     issue.add_argument('--operator', required=True)
+    recall = commands.add_parser('recall', help='从已签发版本撤回采信的实测并重算回验')
+    recall.add_argument('--version', type=int, required=True)
+    recall.add_argument('--expect', type=int, required=True)
+    recall.add_argument('--measurement', dest='measurements', action='append', required=True,
+                        help='单据号或单据号@修订，可重复')
+    recall.add_argument('--operator', required=True)
+    recall.add_argument('--note', default='')
+    recalls = commands.add_parser('recalls', help='回读指定签发版本的撤回裁定')
+    recalls.add_argument('--version', type=int, required=True)
     return parser
 
 
@@ -52,6 +61,20 @@ def run(args):
                 'rejected': [{'line': row.line, 'key': row.key, 'reason': row.reason} for row in result.axle_card_rejections]}
     if args.task == 'history':
         return lathe_certificate_history(LatheCertificate(args.state))
+    if args.task in ('recall', 'recalls'):
+        from .recall.service import recall_release, list_recalls
+        archive = LatheCertificate(args.state)
+        if args.task == 'recalls':
+            return {'version': args.version, 'items': list_recalls(archive, args.version)}
+        from .lathe_register.service import active_axle_cards
+        if active_axle_cards(archive) != args.expect:
+            raise ValueError('register_changed')
+        measurements = []
+        for token in args.measurements:
+            key, _, revision = token.partition('@')
+            measurements.append({'key': key, 'revision': int(revision) if revision else None})
+        return recall_release(PairingSheetDesk(args.data) if args.data else PairingSheetDesk(),
+                              archive, args.version, measurements, args.operator, args.note)
     pairing_sheet_desk = PairingSheetDesk(args.data) if args.data else PairingSheetDesk()
     if args.task == 'inbox':
         return pairing_sheet_desk.survey()

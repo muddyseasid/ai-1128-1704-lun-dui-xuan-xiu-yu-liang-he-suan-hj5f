@@ -10,6 +10,7 @@ from .lathe_register.contracts import PublishError, StalePlan
 from .lathe_register.export import export_pairing_sheet_csv
 from .lathe_register.service import compare_lathe_certificate_entries, active_axle_cards, summarize_lathe_certificate, lathe_certificate_history, sign_pairing_sheet, read_lathe_certificate
 from .lathe_register.storage import LatheCertificate
+from .recall.service import list_recalls, recall_candidates, recall_release, RecallError
 from .settings import DEFAULT_BUDGET, TITLE
 from .workflow import PairingSheetDesk
 
@@ -24,6 +25,18 @@ class PublishRequest(BaseModel):
     expected_version: StrictInt = Field(ge=0)
     document: str = Field(pattern=r'^[0-9a-f]{64}$')
     operator: str = Field(min_length=1, max_length=40)
+
+
+class RecallMeasurement(BaseModel):
+    key: str = Field(min_length=1, max_length=48)
+    revision: StrictInt | None = Field(default=None, ge=1)
+
+
+class RecallRequest(BaseModel):
+    expected_version: StrictInt = Field(ge=1)
+    operator: str = Field(min_length=1, max_length=40)
+    measurements: list[RecallMeasurement] = Field(min_length=1)
+    note: str = Field(default='', max_length=200)
 
 
 def create_app(pairing_sheet_desk=None, lathe_certificate=None):
@@ -185,5 +198,35 @@ def create_app(pairing_sheet_desk=None, lathe_certificate=None):
             raise HTTPException(409, str(exc)) from exc
         except PublishError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @app.post('/api/releases/{version}/recalls')
+    def recall(version: int, request: RecallRequest):
+        # A recall adjudicates the *signed* release, so its guard is the
+        # register version the operator was looking at, not a plan digest.
+        try:
+            if active_axle_cards(lathe_certificate) != request.expected_version:
+                raise StalePlan('register_changed')
+            return recall_release(pairing_sheet_desk, lathe_certificate, version,
+                                  [item.model_dump() for item in request.measurements],
+                                  request.operator, request.note)
+        except StalePlan as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except RecallError as exc:
+            if str(exc).startswith('release_not_found'):
+                raise HTTPException(404, str(exc)) from exc
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get('/api/releases/{version}/recalls')
+    def recalls(version: int, limit: int = Query(30, ge=1, le=100)):
+        if read_lathe_certificate(lathe_certificate, version) is None:
+            raise HTTPException(404, '未找到签发版本')
+        return {'version': version, 'items': list_recalls(lathe_certificate, version, limit)}
+
+    @app.get('/api/releases/{version}/recall-candidates')
+    def recall_candidate_list(version: int):
+        try:
+            return recall_candidates(pairing_sheet_desk, lathe_certificate, version)
+        except RecallError as exc:
+            raise HTTPException(404, str(exc)) from exc
 
     return app

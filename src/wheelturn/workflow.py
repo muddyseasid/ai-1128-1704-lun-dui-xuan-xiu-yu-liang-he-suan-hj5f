@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class PairingSheetDesk:
     def __init__(self, records=ROOT / 'sample_data', wheel_card_edition_window=None):
         self.wheel_card_edition_window = wheel_card_edition_window or WheelCardEditionWindow(VALIDATION_START, EVALUATION_END, FREEZE, EMBARGO_HOURS)
-        self.axle_card_intake, lathe_gauges, self.lathe_gauge_rejections = load_axle_card_packet(records)
-        self.axle_card_population = reconstruct_axle_card_history(self.axle_card_intake.records, lathe_gauges, self.wheel_card_edition_window)
+        self.axle_card_intake, self.lathe_gauges, self.lathe_gauge_rejections = load_axle_card_packet(records)
+        self.axle_card_population = reconstruct_axle_card_history(self.axle_card_intake.records, self.lathe_gauges, self.wheel_card_edition_window)
         self.rim_measurement_model = fit(self.axle_card_population.rim_measurement_training)
         self.pairing_check_report = replay_pairing_sheet(self.rim_measurement_model, self.axle_card_population.pairing_check_holdout)
         self.active_axle_cards = {row.key: row for row in self.axle_card_population.active_axle_cards}

@@ -14,6 +14,7 @@
 | M6 | 工位和容量分派 | axle_pairing | `src/wheelturn/axle_pairing/service.py` `src/wheelturn/axle_pairing/contracts.py` | `tests/test_axle_pairing.py` |
 | M7 | 渠道会计和历史效果回放 | wheel_balance | `src/wheelturn/wheel_balance/service.py` `src/wheelturn/wheel_balance/contracts.py` | `tests/test_wheel_balance.py` |
 | M8 | 签发事务、重试与归档 | lathe_register | `src/wheelturn/lathe_register/service.py` `src/wheelturn/lathe_register/contracts.py` | `tests/test_lathe_register.py` |
+| M9 | 签发版本勘误撤回与重算 | recall | `src/wheelturn/recall/service.py` `src/wheelturn/recall/contracts.py` | `tests/test_recall.py` |
 
 ## 边界复核
 
@@ -31,3 +32,9 @@
 | TRAP-19 | 裁决顺序随输入排序变化 | `src/wheelturn/axle_pairing/service.py` | `tests/test_axle_pairing.py::test_trap_19_priority_is_order_independent` |
 | TRAP-23 | 隔离窗边界被重复归档 | `src/wheelturn/gauge_stamps/service.py` | `tests/test_gauge_stamps.py::test_trap_23_embargo_membership_is_half_open` |
 | TRAP-26 | 旧版本覆盖签发 | `src/wheelturn/lathe_register/service.py` | `tests/test_lathe_register.py::test_trap_26_stale_version_preserves_signed_document` |
+| TRAP-61 | 撤回时用晚到修订补位 | `src/wheelturn/recall/service.py` | `tests/test_recall.py::test_late_revision_is_not_backfilled_as_the_replacement` |
+| TRAP-62 | 回验变化就整批停单 | `src/wheelturn/recall/service.py` | `tests/test_recall.py::test_unaffected_scheduled_rows_keep_their_reserved_slot` |
+| TRAP-63 | 撤回后重排挤掉同轴对件位 | `src/wheelturn/recall/service.py` | `tests/test_recall.py::test_recall_stops_the_row_that_loses_its_basis_and_does_not_reissue_budget` |
+| TRAP-64 | 停出的额度被补发 | `src/wheelturn/recall/service.py` | `tests/test_recall.py::test_recall_stops_the_row_that_loses_its_basis_and_does_not_reissue_budget` |
+| TRAP-65 | 撤回重试另立裁定 | `src/wheelturn/recall/service.py` | `tests/test_recall.py::test_recall_retry_reuses_the_ruling_without_new_adjudication` |
+| TRAP-66 | 撤回改写原签发版本 | `src/wheelturn/recall/service.py` | `tests/test_recall.py::test_recall_only_withdraws_adopted_revision_and_keeps_release_immutable` |

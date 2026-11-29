@@ -25,5 +25,8 @@ docker compose exec -T app pytest -q
 | `GET /api/plan.csv` | 导出全量去向 |
 | `POST /api/releases` | 提交 `budget`、`document`、`expected_version`、`operator` 签发 |
 | `GET /api/releases/{version}` | 固定版本的完整计划 |
+| `GET /api/releases/{version}/recall-candidates` | 原签发采信的实测修订及是否已撤回 |
+| `POST /api/releases/{version}/recalls` | 撤回有误实测并重算回验，提交 `expected_version`、`operator`、`measurements` |
+| `GET /api/releases/{version}/recalls` | 回读该版本不可变的撤回裁定 |
 
 [数据与模型约定](docs/SPEC.md) · [模块与边界](docs/DEPTH.md) · [运行和签发](docs/OPERATIONS.md) · [样例数据](sample_data/README.md)。

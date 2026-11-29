@@ -13,6 +13,13 @@ CREATE TABLE IF NOT EXISTS releases (
     body TEXT NOT NULL,
     previous_document TEXT REFERENCES releases(document)
 );
+CREATE TABLE IF NOT EXISTS recalls (
+    recall_id TEXT PRIMARY KEY,
+    version INTEGER NOT NULL REFERENCES releases(version),
+    document TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    body TEXT NOT NULL
+);
 """
 
 
@@ -22,7 +29,7 @@ class LatheCertificate:
         self.path.parent.mkdir(exist_ok=True, parents=True)
         with self.connection() as db:
             db.execute('PRAGMA journal_mode=WAL')
-            db.execute(LATHE_CERTIFICATE_SCHEMA)
+            db.executescript(LATHE_CERTIFICATE_SCHEMA)
 
     @contextmanager
     def connection(self):
